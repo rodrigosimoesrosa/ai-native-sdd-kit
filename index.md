@@ -51,10 +51,11 @@ graph TD
   `data-model.md`, `contracts/`, `checklists/` as needed). See [`specs/README.md`](specs/README.md).
 - [`scripts/ai-paced-run.sh`](scripts/ai-paced-run.sh) — the autonomous executor of an *approved*
   `tasks.md`. Needs `GATE_CMD`, `DEPENDENCY_FILES_PATTERN`, `APP_SOURCE_DIRS`/`APP_SOURCE_GLOBS` set
-  for this stack — see [`README.md`](README.md)'s Project status for what's still unset here.
+  for this stack — see [`README.md`](README.md)'s Getting started for what's still unset here.
 - [`scripts/ai-paced-graph-run.py`](scripts/ai-paced-graph-run.py) — the `graph` strategy (ADR-0010):
   walks an optional `specs/<n>-<name>/graph.yml`, dispatching each ready node to the same
-  `ai-paced-run.sh` above, scoped via `TASK_ID_FILTER`. Stdlib-only, no new dependency. A node may
+  `ai-paced-run.sh` above, scoped via `TASK_ID_FILTER`. Stdlib-only, no new dependency.
+  [`scripts/graph-to-mermaid.py`](scripts/graph-to-mermaid.py) renders one as a diagram. A node may
   also name a per-node `agent` (ADR-0011), resolved against
   [`adapters/agents.yml`](adapters/agents.yml).
 

@@ -62,6 +62,8 @@ an ADR, **stop and escalate** — do not invent a new architectural decision.
   [`scripts/ai-paced-graph-run.py`](scripts/ai-paced-graph-run.py) walks a `graph.yml` topology,
   dispatching each node through the unmodified `ai-paced-run.sh` via `TASK_ID_FILTER`. A node may
   also name a per-node `agent` (ADR-0011), resolved against [`adapters/agents.yml`](adapters/agents.yml).
+  [`scripts/graph-to-mermaid.py`](scripts/graph-to-mermaid.py) renders any `graph.yml` as a Mermaid
+  flowchart, reusing the walker's own parser.
 - [`methods/record-provenance.md`](methods/record-provenance.md) — provenance trailers (Principle IV / ADR-0005).
 - **SDD-loop commands** exist for both brains under the same `/speckit-*` names: Claude Code skills
   in [`.claude/skills/`](.claude/skills/) and opencode commands in [`.opencode/command/`](.opencode/command/).

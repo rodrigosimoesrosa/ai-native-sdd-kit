@@ -80,6 +80,12 @@ approved at the same gate — never inferred, never chosen by the walker at runt
        to: api                        # a failed review sends work back to "api", not a bare retry
    ```
 
+   To see this as a picture instead of reading the YAML: `python3 scripts/graph-to-mermaid.py
+   specs/<n>-<name>/graph.yml` prints a Mermaid flowchart (paste it anywhere Mermaid renders — a
+   markdown file, an Artifact, this project's own `decisions/*.md` already do). It reuses this
+   project's own graph.yml parser, so what it draws is exactly what the walker would actually
+   execute — never a second, drifting interpretation.
+
 4. **Nodes with satisfied dependencies run — including in parallel.** A node is *ready* once every
    node in its `depends_on` is done; readiness carries no other ordering constraint, so independent
    ready nodes execute concurrently, bounded by the walker's parallelism limit.

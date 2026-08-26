@@ -1,0 +1,25 @@
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+
+# --- OS ---
+.DS_Store
+
+# --- AI agent local/credential files (per Spec Kit security notice) ---
+# Local, machine-specific agent settings may hold auth tokens — never commit.
+.claude/settings.local.json
+# NOTE: .claude/skills/ IS committed on purpose — it is the tool adapter layer
+# (ADR-0001) and part of reproducibility. Cloning + Claude Code = it just works.
+
+# --- AI tooling (local, per-machine; written by adapters/opencode/run-ai-paced.sh) ---
+/opencode.json
+
+# --- Obsidian (commit shared vault config; ignore per-user state) ---
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.trash/
+
+# --- This project's stack-specific ignores — fill in once the stack is decided ---
+# e.g. build artifacts, dependency directories, local env files (.env, .env.local).

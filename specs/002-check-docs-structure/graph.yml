@@ -1,0 +1,9 @@
+strategy: graph
+nodes:
+  - id: adr_check
+    tasks: [T001, T002, T003]
+  - id: methods_check
+    tasks: [T004, T005, T006]
+  - id: combine
+    tasks: [T007, T008, T009]
+    depends_on: [adr_check, methods_check]

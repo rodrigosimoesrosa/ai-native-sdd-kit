@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Auto-provenance (ADR-0010, Constitution IV): stamp Provenance-* trailers on every commit — in git
+# metadata, never in app code. Enable per clone with: git config core.hooksPath githooks
+# (or run scripts/setup-hooks.sh). Never double-stamps.
+set -uo pipefail
+
+msg_file="${1:-}"
+src="${2:-}"
+[ -z "$msg_file" ] && exit 0
+
+# Skip merges/squashes (git supplies those messages).
+case "$src" in
+  merge|squash) exit 0 ;;
+esac
+
+# Already stamped (e.g. amend)? Leave it.
+grep -qiE '^Provenance-Spec:' "$msg_file" 2>/dev/null && exit 0
+
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo -)"
+
+# Spec: a feature branch (NNN-name) or one matching a specs/ dir; otherwise none.
+spec="-"
+if [ -d "$root/specs/$branch" ] || printf '%s' "$branch" | grep -qE '^[0-9]{3}-'; then
+  spec="$branch"
+fi
+
+# Task: which task(s) got checked off IN THIS COMMIT, derived from the spec's tasks.md — same
+# auto-detection spirit as Spec (from the branch), no adapter/env wiring required. Compares the
+# checked-task set at HEAD vs. the staged version; the discipline of one task per commit (methods/
+# sdd-loop.md) keeps this to a single ID in the common case. Multiple → comma-joined; none → "-".
+task="-"
+if [ "$spec" != "-" ]; then
+  tasks_file="specs/$spec/tasks.md"
+  if git diff --cached --name-only 2>/dev/null | grep -qxF "$tasks_file"; then
+    done_before="$(git show "HEAD:$tasks_file" 2>/dev/null | grep -oE '^[[:space:]]*-[[:space:]]\[[xX]\][[:space:]]*T[0-9]{3}' | grep -oE 'T[0-9]{3}' | sort -u)"
+    done_after="$(git show ":$tasks_file" 2>/dev/null | grep -oE '^[[:space:]]*-[[:space:]]\[[xX]\][[:space:]]*T[0-9]{3}' | grep -oE 'T[0-9]{3}' | sort -u)"
+    newly="$(comm -13 <(printf '%s\n' "$done_before") <(printf '%s\n' "$done_after") 2>/dev/null | grep -v '^$' || true)"
+    [ -n "$newly" ] && task="$(printf '%s' "$newly" | tr '\n' ',' | sed 's/,$//')"
+  fi
+fi
+
+# Agent/Method/Model from the driver's context; default to a human, manual change.
+agent="${PROVENANCE_AGENT:-human}"
+method="${PROVENANCE_METHOD:-manual}"
+model="${PROVENANCE_MODEL:--}"
+
+{
+  printf '\n'
+  printf 'Provenance-Spec: %s\n'   "$spec"
+  printf 'Provenance-Task: %s\n'   "$task"
+  printf 'Provenance-Method: %s\n' "$method"
+  printf 'Provenance-Agent: %s\n'  "$agent"
+  printf 'Provenance-Model: %s\n'  "$model"
+} >> "$msg_file"
+
+# Run metrics (spec 006; ADR-0013 + ADR-0014 §3): content-free tokens + run-health from the session
+# sidecar (or same-named env vars). Present keys are stamped; unset keys are omitted (never faked);
+# then the sidecar is consumed so one session maps to exactly one commit. Best-effort — never blocks.
+lib="$(CDPATH= cd "$(dirname "$0")/.." 2>/dev/null && pwd)/scripts/lib/run-metrics.sh"
+if [ -f "$lib" ]; then
+  # shellcheck source=/dev/null
+  . "$lib"
+  for _k in $RUN_METRICS_KEYS; do
+    _v="$(run_metrics_get "$_k")"
+    [ -n "$_v" ] || continue
+    run_metrics_valid "$_k" "$_v" || continue
+    case "$_k" in
+      PROVENANCE_TOKENS)     printf 'Provenance-Tokens: %s\n'     "$_v" >> "$msg_file" ;;
+      PROVENANCE_LATENCY_MS) printf 'Provenance-Latency-Ms: %s\n' "$_v" >> "$msg_file" ;;
+      PROVENANCE_RETRIES)    printf 'Provenance-Retries: %s\n'    "$_v" >> "$msg_file" ;;
+      PROVENANCE_ERRORS)     printf 'Provenance-Errors: %s\n'     "$_v" >> "$msg_file" ;;
+      PROVENANCE_OUTCOME)    printf 'Provenance-Outcome: %s\n'    "$_v" >> "$msg_file" ;;
+    esac
+  done
+  run_metrics_consume
+fi
+
+exit 0

@@ -1,0 +1,28 @@
+# Named-agent registry (ADR-0011). Maps a symbolic name to a concrete (adapter, provider, model)
+# tuple — "agent" is not atomic; two entries can share an adapter and differ only in model, or share
+# a provider and differ only in model (opencode-qwen vs. opencode-deepseek below are both `opencode`
+# + `ollama`; they're still two distinct agents for graph.yml's purposes).
+#
+# A graph.yml node's optional `agent:` field names an entry here by `name` (methods/write-graph.md).
+# Absent — the default — a node inherits whatever AI_PACED_AGENT_CMD is already in the walker's
+# environment; this file is optional infrastructure, needed only once a graph actually wants
+# per-node agents.
+#
+# List shape (not a named mapping) deliberately — it lets scripts/ai-paced-graph-run.py reuse its
+# graph.yml parser verbatim (ADR-0010 Decision §3's restricted subset: flat mappings in a block
+# sequence, scalar values only) instead of a second, subtly-different parser for this file.
+
+agents:
+  - name: claude-code-default
+    adapter: claude-code
+    model: claude-sonnet-5
+
+  - name: opencode-qwen
+    adapter: opencode
+    provider: ollama
+    model: qwen2.5-coder:7b
+
+  - name: opencode-deepseek
+    adapter: opencode
+    provider: ollama
+    model: deepseek-coder:6.7b
